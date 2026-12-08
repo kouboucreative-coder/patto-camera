@@ -1,0 +1,3 @@
+import fs from 'node:fs';
+const assets={};for(const file of fs.readdirSync('public')){const type=file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'application/javascript; charset=utf-8';assets['/'+file]={body:fs.readFileSync('public/'+file,'utf8'),type};}
+fs.mkdirSync('dist/server',{recursive:true});fs.mkdirSync('dist/.openai',{recursive:true});fs.writeFileSync('dist/server/index.js','const assets='+JSON.stringify(assets)+';\n'+fs.readFileSync('worker/handler.mjs','utf8')+'\nexport default createApp(assets);\n');fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');console.log('Worker built');
