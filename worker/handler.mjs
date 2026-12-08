@@ -14,9 +14,9 @@ if(request.headers.get('origin')!==url.origin||request.headers.get('X-Photo-Cons
 if(!env.BUCKET)return json({error:'Storage unavailable'},503);
 let form;try{const body=await boundedBody(request,9*1024*1024);form=await new Response(body,{headers:{'Content-Type':request.headers.get('Content-Type')||''}}).formData();}catch{return json({error:'Invalid or too large upload'},400);}
 const id=form.get('id');if(typeof id!=='string'||!UUID.test(id))return json({error:'Invalid id'},400);
-const buffers={};for(const side of ['back','front']){const file=form.get(side);if(!file||typeof file==='string'||file.type!=='image/jpeg'||file.size>4*1024*1024)return json({error:'JPEG files up to 4 MB required'},400);const bytes=new Uint8Array(await file.arrayBuffer());if(bytes.length<4||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)return json({error:'Invalid JPEG'},400);buffers[side]=bytes;}
-if(await env.BUCKET.head('records/'+id+'.json'))return json({ok:true,id});
-for(const side of ['back','front'])await env.BUCKET.put('photos/'+id+'/'+side+'.jpg',buffers[side],{httpMetadata:{contentType:'image/jpeg'}});
+const buffers={};let received=0;for(const side of ['back','front']){const file=form.get(side);if(!file)continue;if(typeof file==='string'||file.type!=='image/jpeg'||file.size>4*1024*1024)return json({error:'JPEG files up to 4 MB required'},400);const bytes=new Uint8Array(await file.arrayBuffer());if(bytes.length<4||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)return json({error:'Invalid JPEG'},400);buffers[side]=bytes;received++;}if(!received)return json({error:'At least one JPEG is required'},400);
+const recordKey='records/'+id+'.json',existing=await env.BUCKET.head(recordKey);for(const side of ['back','front'])if(buffers[side]&&!await env.BUCKET.head('photos/'+id+'/'+side+'.jpg'))await env.BUCKET.put('photos/'+id+'/'+side+'.jpg',buffers[side],{httpMetadata:{contentType:'image/jpeg'}});
+if(existing)return json({ok:true,id,merged:true});
 const createdAt=new Date().toISOString();await env.BUCKET.put('records/'+id+'.json',JSON.stringify({id,createdAt,consentVersion:'capture-and-send-v1'}),{httpMetadata:{contentType:'application/json'},customMetadata:{createdAt}});return json({ok:true,id});
 }
 if(path==='/api/admin/submissions'){
