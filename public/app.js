@@ -63,7 +63,7 @@ $('decline').onclick=()=>{
   if(busy||uploading)return;
   $('welcome').hidden=true;
   document.body.classList.remove('consent-open');
-  message('許可しないを選びました。撮影は開始していません。');
+  message('このサイトを使用しないため、撮影は開始していません。');
 };
 $('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';startCamera(false);};
 $('stop').onclick=shutdown;
