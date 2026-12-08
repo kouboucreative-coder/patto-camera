@@ -58,9 +58,11 @@ if(auto){
 else{message('カメラを準備しています…');await openCamera(token,false);message('中央の白いボタンで撮影できます。');}
 }catch(error){if(token===request&&error.name!=='Cancelled'){stopTracks();$('welcome').hidden=false;message(errorMessage(error)+(albumURLs.length?' 撮影済みの写真は下から保存できます。':''));}}
 finally{if(token===request){busy=false;automatic=false;controls();}}}
-$('start').onclick=()=>startCamera(true);
+$('start').onclick=()=>{document.body.classList.remove('consent-open');startCamera(true);};
 $('decline').onclick=()=>{
   if(busy||uploading)return;
+  $('welcome').hidden=true;
+  document.body.classList.remove('consent-open');
   message('許可しないを選びました。撮影は開始していません。');
 };
 $('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';startCamera(false);};
