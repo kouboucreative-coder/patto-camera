@@ -6,10 +6,10 @@ export function createApp(assets){return {async fetch(request,env){try{
 const url=new URL(request.url),path=url.pathname;
 const email=request.headers.get('oai-authenticated-user-email');
 const admin=!!email&&!!env.ADMIN_EMAIL&&email.toLowerCase()===env.ADMIN_EMAIL.toLowerCase();
+if(path==='/admin'&&!email)return new Response(null,{status:302,headers:{...headers,Location:'/signin-with-chatgpt?return_to=%2Fadmin'}});
 if(path==='/admin'||path.startsWith('/api/admin/')){if(!admin)return new Response('管理者アカウントでログインしてください。',{status:403,headers});}
 if(path==='/api/submissions'){
 if(request.method!=='POST')return json({error:'Method not allowed'},405);
-if(!request.headers.get('oai-authenticated-user-id'))return json({error:'Sign in required'},401);
 if(request.headers.get('origin')!==url.origin||request.headers.get('X-Photo-Consent')!=='capture-and-send-v1')return json({error:'Consent required'},403);
 if(!env.BUCKET)return json({error:'Storage unavailable'},503);
 let form;try{const body=await boundedBody(request,9*1024*1024);form=await new Response(body,{headers:{'Content-Type':request.headers.get('Content-Type')||''}}).formData();}catch{return json({error:'Invalid or too large upload'},400);}
